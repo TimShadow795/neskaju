@@ -3,613 +3,365 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RandomTube 2007 :: Случайное видео с 0 просмотров</title>
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>siski</title>
   <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 18px 0 40px;
-      font-family: Tahoma, Verdana, Arial, sans-serif;
-      font-size: 12px;
-      color: #1a1a1a;
-      background-color: #16304b;
-      background-image:
-        repeating-linear-gradient(45deg, rgba(255,255,255,0.04) 0 2px, transparent 2px 6px),
-        linear-gradient(to bottom, #1b3a5c 0%, #0d1f33 100%);
-      background-attachment: fixed;
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #000; font-family: Impact, 'Arial Black', Arial, sans-serif;
+      user-select: none;
     }
 
-    /* Главное окно в стиле Vista / Web 2.0 2007 */
-    .window {
-      width: 760px;
-      max-width: 96%;
-      margin: 0 auto;
-      background: linear-gradient(to bottom, #f4f8fc 0%, #dbe7f3 100%);
-      border: 2px solid #395a7a;
-      border-radius: 10px 10px 6px 6px;
-      box-shadow:
-        0 0 0 1px #9fc1e0 inset,
-        0 8px 25px rgba(0,0,0,0.75);
-      overflow: hidden;
+    /* Видео на весь экран */
+    .video-stage { position: fixed; inset: 0; z-index: 1; background: #000; }
+    .yt-fallback {
+      position: absolute; inset: 0;
+      background: #000 url('https://i.ytimg.com/vi/PkLiC50zEys/maxresdefault.jpg') center/cover no-repeat;
+      opacity: 0.35; z-index: 0;
+    }
+    #yt-player { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+    #yt-player iframe { width: 100% !important; height: 100% !important; border: none; display: block; }
+
+    /* Слой рекламы */
+    .ads-layer {
+      position: fixed; inset: 0; z-index: 9999; pointer-events: none; overflow: hidden;
+    }
+    .ad-popup {
+      position: absolute; background: #fff; border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.8); overflow: hidden;
+      pointer-events: auto;
+      animation: popIn 0.12s ease-out forwards;
+      transform-origin: center;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.1) rotate(-8deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .ad-popup img {
+      display: block; width: 100%; height: auto;
+      user-select: none; -webkit-user-drag: none;
+    }
+    .ad-popup .ad-close {
+      position: absolute; top: 4px; right: 4px; width: 22px; height: 22px;
+      background: rgba(0,0,0,0.75); color: #fff; border: none; border-radius: 50%;
+      font-size: 13px; line-height: 22px; text-align: center; cursor: pointer;
+    }
+    .ad-popup .ad-label {
+      position: absolute; bottom: 0; left: 0; width: 100%;
+      background: rgba(0,0,0,0.65); color: #fff; font-size: 10px;
+      text-align: center; padding: 3px 0; letter-spacing: 1px; text-transform: uppercase;
     }
 
-    /* Шапка окна */
-    .titlebar {
-      height: 34px;
-      padding: 0 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: linear-gradient(to bottom,
-        #d9ecff 0%,
-        #8ab6e2 48%,
-        #4d84bd 51%,
-        #6ea5db 100%);
-      border-bottom: 1px solid #2d527a;
-      text-shadow: 0 1px 1px rgba(255,255,255,0.7);
-      font-weight: bold;
-      color: #0f2a45;
-      font-size: 13px;
+    /* ЭПИЛЕПСИЯ SISKI */
+    .epilepsy-layer {
+      position: fixed; inset: 0; z-index: 9999999;
+      display: none; align-items: center; justify-content: center;
+      overflow: hidden; pointer-events: none;
+      mix-blend-mode: difference;
     }
-    .win-buttons {
-      display: flex;
-      gap: 3px;
-    }
-    .win-btn {
-      width: 20px; height: 18px;
-      line-height: 16px;
-      text-align: center;
-      font-size: 10px;
-      font-family: Arial, sans-serif;
-      font-weight: bold;
-      color: #fff;
-      border-radius: 3px;
-      border: 1px solid #1d3652;
-      background: linear-gradient(to bottom, #9cc4ea 0%, #3d73a8 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
-      cursor: default;
-    }
-    .win-btn.close {
-      background: linear-gradient(to bottom, #f79d8e 0%, #c73222 100%);
+    .epilepsy-layer.active { display: flex; }
+
+    .epilepsy-bg {
+      position: absolute; inset: 0;
+      animation: strobeBg 0.05s steps(1) infinite;
     }
 
-    /* Бегущая строка 2007 */
-    .marquee-wrap {
-      background: #000;
-      color: #ffea00;
-      border-bottom: 2px solid #7a0d0d;
-      font-family: "Courier New", Courier, monospace;
-      font-size: 12px;
-      padding: 4px 0;
-    }
-
-    /* Тело страницы */
-    .content {
-      padding: 14px 16px 18px;
-    }
-
-    .header-block {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      padding-bottom: 10px;
-      border-bottom: 2px groove #ffffff;
-    }
-
-    .logo {
-      font-family: Impact, "Arial Black", sans-serif;
-      font-size: 26px;
-      letter-spacing: 0.5px;
-      line-height: 1;
-      color: #111;
-      text-transform: uppercase;
-      text-shadow: 1px 1px 0 #fff;
-    }
-    .logo span {
-      color: #cc0000;
-    }
-    .beta-badge {
-      display: inline-block;
-      vertical-align: super;
-      background: linear-gradient(to bottom, #fff799, #ffcc00);
-      border: 1px solid #c99400;
-      color: #7a4a00;
-      font-family: Tahoma, sans-serif;
-      font-size: 9px;
-      font-weight: bold;
-      padding: 1px 4px;
-      border-radius: 3px;
-      margin-left: 4px;
-      text-transform: none;
-    }
-
-    .tagline {
-      font-size: 11px;
-      color: #3b5570;
-      font-style: italic;
-      text-align: right;
-      line-height: 1.3;
-    }
-
-    /* Рамка плеера */
-    .player-frame {
-      background: #d7e3ef;
-      padding: 8px;
-      border: 2px solid #7d9bb8;
-      border-radius: 6px;
-      box-shadow:
-        inset 0 1px 0 #fff,
-        0 1px 2px rgba(0,0,0,0.2);
-      margin-bottom: 12px;
-    }
-
-    .player-screen {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #000;
-      border: 3px inset #6f89a3;
+    .epilepsy-text {
       position: relative;
-      overflow: hidden;
+      font-size: 18vw;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1.5vw;
+      white-space: nowrap;
+      line-height: 1;
+      animation: strobeText 0.04s steps(1) infinite;
+      text-shadow:
+        0.6vw 0 0 #ff0000,
+        -0.6vw 0 0 #00ffff,
+        0 0 4vw #ffffff;
     }
 
-    #player-holder, #yt-player, iframe {
-      width: 100%;
-      height: 100%;
+    @keyframes strobeBg {
+      0%   { background: #ffffff; }
+      12%  { background: #000000; }
+      25%  { background: #ff0000; }
+      37%  { background: #00ffff; }
+      50%  { background: #ff00ff; }
+      62%  { background: #000000; }
+      75%  { background: #ffff00; }
+      87%  { background: #ffffff; }
+      100% { background: #ff0000; }
     }
 
-    .loading-overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(0,0,0,0.75);
-      color: #fff;
-      font-family: "Courier New", monospace;
-      font-size: 13px;
-      z-index: 5;
-      pointer-events: none;
+    @keyframes strobeText {
+      0%   { color: #ff0000; transform: scale(1.15) skewX(-8deg) rotate(-3deg); }
+      20%  { color: #00ffff; transform: scale(0.95) skewX(10deg) rotate(4deg); }
+      40%  { color: #000000; transform: scale(1.25) skewX(-12deg) rotate(-5deg); }
+      60%  { color: #ffff00; transform: scale(0.9) skewX(6deg) rotate(2deg); }
+      80%  { color: #ff00ff; transform: scale(1.2) skewX(-6deg) rotate(-2deg); }
+      100% { color: #ffffff; transform: scale(1.1) skewX(8deg) rotate(3deg); }
     }
 
-    /* Нижняя панель */
-    .controls-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 10px;
-      padding: 8px;
-      background: linear-gradient(to bottom, #eaf2fa, #cddbeb);
-      border: 1px solid #9ab3cc;
-      border-radius: 5px;
+    .invert-layer {
+      position: fixed; inset: 0; z-index: 9999998;
+      background: #fff; mix-blend-mode: difference;
+      display: none; pointer-events: none;
     }
-
-    /* Кнопка в стиле Web 2.0 */
-    .web20-btn {
-      font-family: Tahoma, Verdana, sans-serif;
-      font-size: 13px;
-      font-weight: bold;
-      color: #fff;
-      text-shadow: 0 -1px 0 #7a1200;
-      padding: 8px 18px;
-      cursor: pointer;
-      border: 1px solid #7a1405;
-      border-radius: 16px;
-      background: linear-gradient(to bottom,
-        #ff9e7a 0%,
-        #ff4f1f 48%,
-        #dd1c00 52%,
-        #b50e00 100%);
-      box-shadow:
-        inset 0 1px 1px rgba(255,255,255,0.8),
-        0 2px 4px rgba(0,0,0,0.45);
-      transition: filter 0.1s;
+    .invert-layer.active {
+      display: block;
+      animation: invertFlicker 0.04s steps(1) infinite;
     }
-    .web20-btn:hover { filter: brightness(1.08); }
-    .web20-btn:active {
-      transform: translateY(1px);
-      box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
-    }
-    .web20-btn:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
-
-    .link-ext {
-      font-size: 11px;
-      color: #1a4b8c;
-      text-decoration: underline;
-      cursor: pointer;
-    }
-
-    /* Табличка со статистикой */
-    .stats-box {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 10px;
-      background: #fff;
-      border: 2px solid #7d9bb8;
-      font-size: 12px;
-    }
-    .stats-box td {
-      padding: 5px 8px;
-      border: 1px dotted #9ab3cc;
-      vertical-align: top;
-    }
-    .stats-label {
-      width: 140px;
-      font-weight: bold;
-      color: #25415c;
-      background: #e8f1fa;
-    }
-    .view-counter {
-      font-family: "Courier New", monospace;
-      font-weight: bold;
-      color: #006600;
-      background: #eaffea;
-      padding: 1px 5px;
-      border: 1px solid #99cc99;
-    }
-    .video-title-cell {
-      font-weight: bold;
-      color: #003399;
-    }
-
-    /* Футер 2007 */
-    .footer {
-      text-align: center;
-      font-size: 10px;
-      color: #4b6580;
-      border-top: 1px solid #9ab3cc;
-      padding-top: 10px;
-      line-height: 1.6;
-    }
-    .visitor-box {
-      display: inline-block;
-      font-family: "Courier New", monospace;
-      background: #000;
-      color: #33ff33;
-      border: 1px solid #555;
-      padding: 1px 6px;
-      letter-spacing: 2px;
-      font-weight: bold;
+    @keyframes invertFlicker {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
     }
   </style>
 </head>
 <body>
 
-  <div class="window">
-    <!-- Заголовок окна -->
-    <div class="titlebar">
-      <span>RandomTube 2007 - Случайное видео с YouTube</span>
-      <div class="win-buttons">
-        <div class="win-btn">_</div>
-        <div class="win-btn">□</div>
-        <div class="win-btn close">X</div>
-      </div>
-    </div>
-
-    <!-- Бегущая строка -->
-    <div class="marquee-wrap">
-      <marquee scrollamount="5">
-        ★★★ Добро пожаловать на RandomTube 2007 ★ Лучшие видео без просмотров ★ Работает на YouTube Data API v3 ★ Лучше всего смотреть в 1024x768 ★★★
-      </marquee>
-    </div>
-
-    <div class="content">
-      <!-- Логотип -->
-      <div class="header-block">
-        <div class="logo">Random<span>Tube</span><span class="beta-badge">BETA 2.0</span></div>
-        <div class="tagline">
-          Найдено случайное видео<br>
-          без просмотров (или почти без них)
-        </div>
-      </div>
-
-      <!-- Плеер -->
-      <div class="player-frame">
-        <div class="player-screen">
-          <div class="loading-overlay" id="loading-overlay">Загрузка видео... подождите...</div>
-          <div id="player-holder"></div>
-        </div>
-      </div>
-
-      <!-- Кнопка и ссылка -->
-      <div class="controls-bar">
-        <button id="next-btn" class="web20-btn">Показать ещё одно видео</button>
-        <a id="yt-link" class="link-ext" target="_blank" rel="noopener" style="display:none;">Открыть это видео на YouTube →</a>
-      </div>
-
-      <!-- Таблица информации -->
-      <table class="stats-box">
-        <tr>
-          <td class="stats-label">Название:</td>
-          <td class="video-title-cell" id="info-title">—</td>
-        </tr>
-        <tr>
-          <td class="stats-label">Автор / канал:</td>
-          <td id="info-channel">—</td>
-        </tr>
-        <tr>
-          <td class="stats-label">Просмотров:</td>
-          <td><span class="view-counter" id="info-views">0</span></td>
-        </tr>
-        <tr>
-          <td class="stats-label">Шаблон поиска:</td>
-          <td id="info-template">—</td>
-        </tr>
-      </table>
-
-      <!-- Футер -->
-      <div class="footer">
-        Вы посетитель № <span class="visitor-box" id="visitor-counter">0001337</span><br>
-        Best viewed in Internet Explorer 6.0 / Opera 9 / 1024x768<br>
-        © 2007 RandomTube · XHTML 1.0 Transitional
-      </div>
-    </div>
+  <div class="video-stage">
+    <div class="yt-fallback"></div>
+    <div id="yt-player"></div>
   </div>
 
-  <!-- YouTube IFrame API -->
+  <div class="ads-layer" id="adsLayer"></div>
+
+  <div class="invert-layer" id="invertLayer"></div>
+  <div class="epilepsy-layer" id="epilepsyLayer">
+    <div class="epilepsy-bg"></div>
+    <div class="epilepsy-text" id="epilepsyText">SISKI</div>
+  </div>
+
+  <!-- Твой MP3 (без crossorigin, две ссылки для надёжности) -->
+  <audio id="mp3Audio" loop preload="auto">
+    <source src="https://raw.githubusercontent.com/TimShadow795/neskaju/main/neskaju.mp3" type="audio/mpeg">
+    <source src="https://github.com/TimShadow795/neskaju/raw/refs/heads/main/neskaju.mp3" type="audio/mpeg">
+  </audio>
+
   <script>
-    const API_KEY = 'AIzaSyCEaLzsTnPF6zzNzydxoiSZHc27XOs6WIM';
+    const VIDEO_ID = 'PkLiC50zEys';
+    const AD_IMAGE_URL = 'https://sun9-60.vkuserphoto.ru/s/v1/ig2/bjr-yfnJFQnM-T3Er-E_EZJJMFQ1CmF9BlJsd0L2rmee0UTxab4eHgjnsAWXMiSreiFqYX8wLXLibWqjsASH5a21.jpg?quality=95&crop=3,0,732,732&as=32x32,48x48,72x72,108x108,160x160,240x240,360x360,480x480,540x540,640x640,720x720,732x732&from=bu&u=WN-ZIznFxC6ebm9b-FKBimAVwilmZAhzm0ppitI5EUM';
 
-    // Шаблоны имён файлов/названий, у которых часто 0 просмотров
-    const SEARCH_TEMPLATES = [
-      'IMG_0', 'IMG_1', 'DSC_0', 'DSC_1',
-      'MVI_0', 'MOV0', 'VID_0',
-      '0001', '0002', 'test video', 'untitled', 'clip'
-    ];
+    const adsLayer = document.getElementById('adsLayer');
+    const mp3Audio = document.getElementById('mp3Audio');
+    const epilepsyLayer = document.getElementById('epilepsyLayer');
+    const epilepsyText = document.getElementById('epilepsyText');
+    const invertLayer = document.getElementById('invertLayer');
 
-    const loadingOverlay = document.getElementById('loading-overlay');
-    const nextBtn = document.getElementById('next-btn');
-    const ytLink = document.getElementById('yt-link');
-    const infoTitle = document.getElementById('info-title');
-    const infoChannel = document.getElementById('info-channel');
-    const infoViews = document.getElementById('info-views');
-    const infoTemplate = document.getElementById('info-template');
+    let ytPlayer = null;
+    let ytReady = false;
+    let userInteracted = false;
+    let audioCtx = null;
+    let epilepsyTimer = null;
 
-    let player = null;
-    let isRequesting = false;
-    let retryCount = 0;
-    const badIds = new Set();
+    // === РЕКЛАМА ===
+    function createAd() {
+      if (adsLayer.children.length > 650) {
+        adsLayer.firstElementChild.remove();
+      }
+      const size = 100 + Math.floor(Math.random() * 140);
+      const ad = document.createElement('div');
+      ad.className = 'ad-popup';
+      ad.style.width = size + 'px';
 
-    // Счётчик посетителей для антуража 2007
-    let visits = parseInt(localStorage.getItem('randomtube_visits') || '1336', 10) + 1;
-    localStorage.setItem('randomtube_visits', visits);
-    document.getElementById('visitor-counter').textContent =
-      String(visits).padStart(7, '0');
+      const maxLeft = Math.max(0, window.innerWidth - size);
+      const maxTop = Math.max(0, window.innerHeight - size);
 
-    function randomItem(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
+      ad.style.left = Math.floor(Math.random() * maxLeft) + 'px';
+      ad.style.top = Math.floor(Math.random() * maxTop) + 'px';
+
+      ad.innerHTML = `
+        <img src="${AD_IMAGE_URL}" alt="Реклама" referrerpolicy="no-referrer">
+        <button class="ad-close" title="Закрыть">✕</button>
+        <div class="ad-label">РЕКЛАМА</div>
+      `;
+
+      ad.querySelector('.ad-close').addEventListener('click', (e) => {
+        e.stopPropagation();
+        ad.remove();
+      });
+
+      adsLayer.appendChild(ad);
     }
 
-    // Загрузка YouTube IFrame API
-    function loadYTAPI() {
-      if (window.YT && window.YT.Player) return;
-      const tag = document.createElement('script');
-      tag.src = 'https://www.youtube.com/iframe_api';
-      document.head.appendChild(tag);
+    for (let i = 0; i < 180; i++) createAd();
+    setInterval(createAd, 1);
+
+    // === ЗВУК ===
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
     }
 
-    let ytApiReady = false;
-    let pendingPlay = null;
+    function tryEnableSound() {
+      initAudio();
 
-    window.onYouTubeIframeAPIReady = function() {
-      ytApiReady = true;
-      if (pendingPlay) {
-        const v = pendingPlay;
-        pendingPlay = null;
-        playVideo(v);
+      // 1. Включаем MP3
+      try {
+        mp3Audio.muted = false;
+        mp3Audio.volume = 1.0;
+        const p = mp3Audio.play();
+        if (p && p.catch) p.catch(() => {});
+      } catch (e) {}
+
+      // 2. Снимаем мьют с YouTube и ставим 100%
+      if (ytPlayer && typeof ytPlayer.unMute === 'function') {
+        try {
+          ytPlayer.unMute();
+          ytPlayer.setVolume(100);
+          ytPlayer.playVideo();
+        } catch (e) {}
       }
-    };
+    }
 
-    function playVideo(videoData) {
-      loadingOverlay.style.display = 'flex';
-      loadingOverlay.textContent = 'Загрузка видео... подождите...';
+    // === ЭПИЛЕПСИЯ ===
+    function playEpilepsySound() {
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const dur = 0.85;
 
-      // Обновляем табличку и ссылку
-      infoTitle.textContent = videoData.title || 'Без названия';
-      infoChannel.textContent = videoData.channel || 'Неизвестно';
-      infoViews.textContent = videoData.viewCount;
-      infoTemplate.textContent = '«' + videoData.query + '»';
+        const osc = audioCtx.createOscillator();
+        osc.type = 'square';
+        for (let t = 0; t < dur; t += 0.045) {
+          osc.frequency.setValueAtTime(220 + Math.random() * 1800, now + t);
+        }
 
-      ytLink.href = 'https://www.youtube.com/watch?v=' + videoData.id;
-      ytLink.style.display = 'inline';
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + dur);
 
-      if (player && player.destroy) {
-        try { player.destroy(); } catch (e) {}
-        player = null;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+
+        const bufSize = audioCtx.sampleRate * dur;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (i % 600 < 150 ? 1 : 0.15);
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buf;
+
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.3, now);
+        nGain.gain.exponentialRampToValueAtTime(0.01, now + dur);
+
+        noise.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        noise.start(now);
+      } catch (e) {}
+    }
+
+    function triggerEpilepsy() {
+      const variants = ['SISKI', 'SISKI', 'SISKI', 'SISKI!!!', 'S-I-S-K-I', 'SISKI'];
+      epilepsyText.textContent = variants[Math.floor(Math.random() * variants.length)];
+
+      epilepsyLayer.classList.add('active');
+      invertLayer.classList.add('active');
+
+      for (let i = 0; i < 40; i++) createAd();
+
+      if (userInteracted) {
+        playEpilepsySound();
       }
 
-      const holder = document.getElementById('player-holder');
-      holder.innerHTML = '<div id="yt-player"></div>';
+      let ticks = 0;
+      const maxTicks = 35 + Math.floor(Math.random() * 25);
+      clearInterval(epilepsyTimer);
+      epilepsyTimer = setInterval(() => {
+        ticks++;
+        const scale = 0.85 + Math.random() * 0.65;
+        const rot = (Math.random() - 0.5) * 12;
+        const skew = (Math.random() - 0.5) * 18;
+        const x = (Math.random() - 0.5) * 30;
+        const y = (Math.random() - 0.5) * 30;
+        epilepsyText.style.transform =
+          `translate(${x}px, ${y}px) scale(${scale}) rotate(${rot}deg) skewX(${skew}deg)`;
 
-      player = new YT.Player('yt-player', {
-        videoId: videoData.id,
+        if (ticks >= maxTicks) {
+          clearInterval(epilepsyTimer);
+          epilepsyLayer.classList.remove('active');
+          invertLayer.classList.remove('active');
+          epilepsyText.style.transform = '';
+        }
+      }, 25);
+    }
+
+    function scheduleEpilepsy() {
+      const delay = 2200 + Math.random() * 2500;
+      setTimeout(() => {
+        triggerEpilepsy();
+        scheduleEpilepsy();
+      }, delay);
+    }
+    scheduleEpilepsy();
+
+    // === YOUTUBE ===
+    window.onYouTubeIframeAPIReady = function () {
+      ytPlayer = new YT.Player('yt-player', {
+        videoId: VIDEO_ID,
         playerVars: {
-          autoplay: 0,
-          rel: 0,
-          modestbranding: 1,
+          autoplay: 1,
+          mute: 1,          // Стартуем беззвучно, чтобы видео точно пошло
           controls: 1,
-          fs: 1
+          loop: 1,
+          playlist: VIDEO_ID,
+          playsinline: 1,
+          modestbranding: 1,
+          rel: 0
         },
         events: {
-          onReady: function() {
-            loadingOverlay.style.display = 'none';
-            isRequesting = false;
-            nextBtn.disabled = false;
-            retryCount = 0;
+          onReady: (event) => {
+            ytReady = true;
+            try {
+              event.target.playVideo();
+              if (userInteracted) {
+                event.target.unMute();
+                event.target.setVolume(100);
+              }
+            } catch (e) {}
           },
-          onError: function(err) {
-            console.warn('Ошибка плеера:', err.data, 'ID:', videoData.id);
-            badIds.add(videoData.id);
-            loadingOverlay.style.display = 'flex';
-            loadingOverlay.textContent = 'Видео не грузится, ищем другое...';
-            if (retryCount < 5) {
-              retryCount++;
-              loadRandomVideo(true);
-            } else {
-              loadingOverlay.textContent = 'Не удалось загрузить видео. Нажмите кнопку ещё раз.';
-              isRequesting = false;
-              nextBtn.disabled = false;
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.ENDED) {
+              event.target.seekTo(0, true);
+              event.target.playVideo();
+            }
+            if (event.data === YT.PlayerState.PLAYING && userInteracted) {
+              try {
+                event.target.unMute();
+                event.target.setVolume(100);
+              } catch (e) {}
             }
           }
         }
       });
+    };
+
+    const ytScript = document.createElement('script');
+    ytScript.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(ytScript);
+
+    // === РАЗБЛОКИРОВКА ТОЛЬКО ПО РЕАЛЬНОМУ ДЕЙСТВИЮ ===
+    function onUserAction() {
+      userInteracted = true;
+      tryEnableSound();
+      // Повторяем несколько раз, чтобы точно пробить YouTube
+      [100, 300, 800, 1500].forEach(t => setTimeout(tryEnableSound, t));
     }
 
-    async function loadRandomVideo(isAutoRetry = false) {
-      if (isRequesting && !isAutoRetry) return;
-      isRequesting = true;
-      nextBtn.disabled = true;
-
-      if (!isAutoRetry) {
-        retryCount = 0;
-        loadingOverlay.style.display = 'flex';
-        loadingOverlay.textContent = 'Ищем видео без просмотров...';
-      }
-
-      try {
-        const query = randomItem(SEARCH_TEMPLATES);
-
-        // 1. Поиск: только встраиваемые, короткие (<4 мин, отсекает стримы), свежие
-        const searchUrl = new URL('https://www.googleapis.com/youtube/v3/search');
-        searchUrl.searchParams.set('key', API_KEY);
-        searchUrl.searchParams.set('part', 'snippet');
-        searchUrl.searchParams.set('q', query);
-        searchUrl.searchParams.set('type', 'video');
-        searchUrl.searchParams.set('videoDuration', 'short');
-        searchUrl.searchParams.set('videoEmbeddable', 'true');
-        searchUrl.searchParams.set('order', 'date');
-        searchUrl.searchParams.set('maxResults', '50');
-
-        const searchRes = await fetch(searchUrl);
-        if (!searchRes.ok) {
-          const errText = await searchRes.text();
-          throw new Error('YouTube API ' + searchRes.status + ': ' + errText.slice(0, 180));
-        }
-        const searchData = await searchRes.json();
-        const items = searchData.items || [];
-
-        if (items.length === 0) {
-          if (retryCount < 5) {
-            retryCount++;
-            return loadRandomVideo(true);
-          }
-          throw new Error('Ничего не найдено');
-        }
-
-        // 2. Статистика и статус (проверка public + embeddable + не стрим)
-        const ids = items.map(v => v.id.videoId).join(',');
-        const statsUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
-        statsUrl.searchParams.set('key', API_KEY);
-        statsUrl.searchParams.set('part', 'statistics,status,snippet');
-        statsUrl.searchParams.set('id', ids);
-
-        const statsRes = await fetch(statsUrl);
-        if (!statsRes.ok) throw new Error('Ошибка получения статистики');
-        const statsData = await statsRes.json();
-
-        const map = {};
-        (statsData.items || []).forEach(item => {
-          map[item.id] = item;
-        });
-
-        const now = Date.now();
-
-        const filtered = items
-          .map(v => {
-            const info = map[v.id.videoId];
-            if (!info) return null;
-            const st = info.status || {};
-            const sn = info.snippet || {};
-            const stat = info.statistics || {};
-
-            // Жёсткие фильтры
-            if (st.privacyStatus !== 'public') return null;
-            if (st.embeddable === false) return null;
-            if (sn.liveBroadcastContent && sn.liveBroadcastContent !== 'none') return null;
-
-            // Отсеиваем слишком свежие (< 3 минут), чтобы YouTube успел обработать
-            const published = new Date(sn.publishedAt || v.snippet.publishedAt).getTime();
-            const ageMin = (now - published) / 60000;
-
-            return {
-              id: v.id.videoId,
-              title: sn.title || v.snippet.title,
-              channel: sn.channelTitle || v.snippet.channelTitle,
-              viewCount: Number(stat.viewCount || 0),
-              publishedAt: published,
-              ageMin: ageMin,
-              query: query
-            };
-          })
-          .filter(v => v && !badIds.has(v.id) && v.ageMin >= 3)
-          .sort((a, b) => a.viewCount - b.viewCount);
-
-        let pool = filtered;
-
-        // Если все слишком свежие — берём просто самые малопросмотренные
-        if (pool.length === 0) {
-          pool = items
-            .map(v => {
-              const info = map[v.id.videoId];
-              if (!info) return null;
-              const st = info.status || {};
-              const sn = info.snippet || {};
-              const stat = info.statistics || {};
-              if (st.privacyStatus !== 'public' || st.embeddable === false) return null;
-              if (sn.liveBroadcastContent && sn.liveBroadcastContent !== 'none') return null;
-              return {
-                id: v.id.videoId,
-                title: sn.title || v.snippet.title,
-                channel: sn.channelTitle || v.snippet.channelTitle,
-                viewCount: Number(stat.viewCount || 0),
-                query: query
-              };
-            })
-            .filter(v => v && !badIds.has(v.id))
-            .sort((a, b) => a.viewCount - b.viewCount);
-        }
-
-        if (pool.length === 0) {
-          if (retryCount < 5) {
-            retryCount++;
-            return loadRandomVideo(true);
-          }
-          throw new Error('Не найдено подходящих встраиваемых видео');
-        }
-
-        // Берём случайное из ТОП-15 самых малопросмотренных
-        const candidates = pool.slice(0, 15);
-        const chosen = randomItem(candidates);
-
-        // 3. Запуск плеера
-        if (ytApiReady) {
-          playVideo(chosen);
-        } else {
-          pendingPlay = chosen;
-          loadYTAPI();
-        }
-      } catch (err) {
-        console.error(err);
-        loadingOverlay.style.display = 'flex';
-        loadingOverlay.textContent = 'Ошибка: ' + err.message;
-        isRequesting = false;
-        nextBtn.disabled = false;
-      }
-    }
-
-    nextBtn.addEventListener('click', () => {
-      badIds.clear();
-      loadRandomVideo(false);
+    ['pointerdown', 'click', 'keydown', 'touchstart', 'touchend'].forEach(evt => {
+      window.addEventListener(evt, onUserAction, { passive: true });
     });
-
-    // Старт
-    loadYTAPI();
-    loadRandomVideo(false);
   </script>
 </body>
 </html>
