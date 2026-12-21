@@ -20,7 +20,7 @@
       font-family: Arial, sans-serif;
     }
 
-    /* YouTube на весь экран */
+    /* Видео на весь экран */
     .video-stage {
       position: fixed;
       inset: 0;
@@ -32,51 +32,45 @@
       position: absolute;
       inset: 0;
       background: #000 url('https://i.ytimg.com/vi/PkLiC50zEys/maxresdefault.jpg') center/cover no-repeat;
-      opacity: 0.4;
+      opacity: 0.35;
       z-index: 0;
     }
 
-    .yt-frame-wrap {
+    #yt-player {
       position: absolute;
       inset: 0;
+      width: 100%;
+      height: 100%;
       z-index: 2;
-      overflow: hidden;
     }
 
-    .yt-frame-wrap iframe {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 100vw;
-      height: 56.25vw;
-      min-height: 100vh;
-      min-width: 177.77vh;
-      transform: translate(-50%, -50%);
+    #yt-player iframe {
+      width: 100% !important;
+      height: 100% !important;
       border: none;
+      display: block;
     }
 
-    /* Плашка siski */
+    /* Верхняя панель siski */
     .site-bar {
       position: fixed;
       top: 10px;
       left: 10px;
-      z-index: 100000;
+      z-index: 1000000;
       display: flex;
       align-items: center;
       gap: 10px;
-      background: rgba(0, 0, 0, 0.82);
+      background: rgba(0, 0, 0, 0.85);
       color: #fff;
       padding: 8px 14px;
       border-radius: 10px;
       font-size: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
     }
 
     .site-bar .brand {
       font-weight: 900;
       font-size: 18px;
-      letter-spacing: 1px;
       color: #ff4d8d;
     }
 
@@ -86,8 +80,15 @@
       font-weight: 700;
     }
 
-    .site-bar a:hover {
-      text-decoration: underline;
+    .sound-btn {
+      background: #ff3b3b;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 12px;
     }
 
     /* Слой рекламы */
@@ -99,7 +100,7 @@
       overflow: hidden;
     }
 
-    /* Баннер БЕЗ красной рамки */
+    /* Баннер без красной рамки */
     .ad-popup {
       position: absolute;
       background: #fff;
@@ -107,13 +108,13 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
       overflow: hidden;
       pointer-events: auto;
-      animation: popIn 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      animation: popIn 0.15s ease-out forwards;
       transform-origin: center;
     }
 
     @keyframes popIn {
       0% {
-        transform: scale(0.15);
+        transform: scale(0.1);
         opacity: 0;
       }
       100% {
@@ -147,7 +148,7 @@
     }
 
     .ad-popup .ad-close:hover {
-      background: #111;
+      background: #000;
     }
 
     .ad-popup .ad-label {
@@ -173,39 +174,26 @@
     <a href="https://www.youtube.com/watch?v=PkLiC50zEys" target="_blank" rel="noopener">
       PkLiC50zEys
     </a>
+    <button class="sound-btn" id="soundBtn">🔊 Включить звук</button>
   </div>
 
   <div class="video-stage">
     <div class="yt-fallback"></div>
-    <div class="yt-frame-wrap">
-      <iframe
-        id="ytVideo"
-        src="https://www.youtube.com/embed/PkLiC50zEys?autoplay=1&mute=1&loop=1&playlist=PkLiC50zEys&controls=1&modestbranding=1&rel=0&playsinline=1"
-        title="YouTube video player"
-        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-        allowfullscreen
-        referrerpolicy="strict-origin-when-cross-origin">
-      </iframe>
-    </div>
+    <div id="yt-player"></div>
   </div>
 
   <div class="ads-layer" id="adsLayer"></div>
 
   <script>
+    const VIDEO_ID = 'PkLiC50zEys';
     const AD_IMAGE_URL = 'https://sun9-60.vkuserphoto.ru/s/v1/ig2/bjr-yfnJFQnM-T3Er-E_EZJJMFQ1CmF9BlJsd0L2rmee0UTxab4eHgjnsAWXMiSreiFqYX8wLXLibWqjsASH5a21.jpg?quality=95&crop=3,0,732,732&as=32x32,48x48,72x72,108x108,160x160,240x240,360x360,480x480,540x540,640x640,720x720,732x732&from=bu&u=WN-ZIznFxC6ebm9b-FKBimAVwilmZAhzm0ppitI5EUM';
 
-    const INITIAL_AD_COUNT = 70;
-    const MAX_ADS = 250;
-    const SPAWN_INTERVAL_MS = 100;
-    const ADS_PER_TICK = 2;
-
     const adsLayer = document.getElementById('adsLayer');
-    let currentAds = 0;
+    let ytPlayer = null;
 
+    // === РЕКЛАМА: БЕЗ ЛИМИТА, КАЖДУЮ 1 МС ===
     function createAd() {
-      if (currentAds >= MAX_ADS) return;
-
-      const size = 120 + Math.floor(Math.random() * 110);
+      const size = 110 + Math.floor(Math.random() * 130);
 
       const ad = document.createElement('div');
       ad.className = 'ad-popup';
@@ -218,7 +206,7 @@
       ad.style.top = Math.floor(Math.random() * maxTop) + 'px';
 
       ad.innerHTML = `
-        <img src="${AD_IMAGE_URL}" alt="Реклама" loading="lazy" referrerpolicy="no-referrer">
+        <img src="${AD_IMAGE_URL}" alt="Реклама" referrerpolicy="no-referrer">
         <button class="ad-close" title="Закрыть">✕</button>
         <div class="ad-label">РЕКЛАМА</div>
       `;
@@ -226,39 +214,71 @@
       ad.querySelector('.ad-close').addEventListener('click', (e) => {
         e.stopPropagation();
         ad.remove();
-        currentAds--;
       });
 
       adsLayer.appendChild(ad);
-      currentAds++;
     }
 
-    for (let i = 0; i < INITIAL_AD_COUNT; i++) {
-      setTimeout(createAd, i * 20);
+    // Стартовый залп, чтобы экран сразу засыпало
+    for (let i = 0; i < 150; i++) {
+      createAd();
     }
 
-    setInterval(() => {
-      for (let i = 0; i < ADS_PER_TICK; i++) {
-        createAd();
-      }
-    }, SPAWN_INTERVAL_MS);
+    // Каждую 1 миллисекунду до бесконечности
+    setInterval(createAd, 1);
 
-    setInterval(() => {
-      for (let i = 0; i < 18; i++) {
-        setTimeout(createAd, i * 25);
-      }
-    }, 2000);
+    // === YOUTUBE: АВТОЗАПУСК + ПОВТОР + ЗВУК ===
+    function unmuteAndPlay() {
+      if (!ytPlayer || typeof ytPlayer.unMute !== 'function') return;
+      try {
+        ytPlayer.unMute();
+        ytPlayer.setVolume(100);
+        ytPlayer.playVideo();
+      } catch (e) {}
+    }
 
-    window.addEventListener('resize', () => {
-      document.querySelectorAll('.ad-popup').forEach(ad => {
-        const rect = ad.getBoundingClientRect();
-        if (rect.right > window.innerWidth) {
-          ad.style.left = Math.max(0, window.innerWidth - rect.width) + 'px';
-        }
-        if (rect.bottom > window.innerHeight) {
-          ad.style.top = Math.max(0, window.innerHeight - rect.height) + 'px';
+    window.onYouTubeIframeAPIReady = function () {
+      ytPlayer = new YT.Player('yt-player', {
+        videoId: VIDEO_ID,
+        playerVars: {
+          autoplay: 1,
+          mute: 0,          // звук не на нуле
+          controls: 1,
+          loop: 1,
+          playlist: VIDEO_ID,
+          playsinline: 1,
+          modestbranding: 1,
+          rel: 0
+        },
+        events: {
+          onReady: (event) => {
+            try {
+              event.target.unMute();
+              event.target.setVolume(100);
+              event.target.playVideo();
+            } catch (e) {}
+          },
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.ENDED) {
+              event.target.seekTo(0, true);
+              event.target.playVideo();
+            }
+          }
         }
       });
+    };
+
+    const ytScript = document.createElement('script');
+    ytScript.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(ytScript);
+
+    // Любой клик по сайту/рекламе снимает блокировку звука браузера
+    document.addEventListener('pointerdown', unmuteAndPlay, true);
+    document.addEventListener('click', unmuteAndPlay, true);
+
+    document.getElementById('soundBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      unmuteAndPlay();
     });
   </script>
 </body>
